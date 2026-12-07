@@ -73,9 +73,10 @@ class Channel:
 
         def Close(self):
             if self.__reader is not None:
-                del self.__reader
+                self.__reader = None
 
             if self.__queueEnable:
+                self.__queueEnable = False
                 self.__threadEvent.set()
                 self.__queue.Interrupt()
                 self.__queue.Clear()
@@ -95,7 +96,7 @@ class Channel:
                 print("[Reader] take sample error")
                 return
 
-            if samples is None:
+            if not samples:
                 return
 
             # check invalid sample        
@@ -136,8 +137,8 @@ class Channel:
                 waitsec = waitsec - 0.1
             #   print(time.time())
 
-            # check waitsec
-            if timeout is not None and waitsec <= 0.0:
+            # check matched count after waiting
+            if timeout is not None and self.__publication_matched_count == 0:
                 return False
 
             try:
@@ -146,14 +147,14 @@ class Channel:
                 print("[Writer] catch DDSException error. msg:", e.msg)
                 return False
             except Exception as e:
-                print("[Writer] write sample error. msg:", e.args())
+                print("[Writer] write sample error. msg:", e.args)
                 return False
 
             return True
         
         def Close(self):
             if self.__writer is not None:
-                del self.__writer
+                self.__writer = None
         
         def __OnPublicationMatched(self, writer: DataWriter, status: dds_c_t.publication_matched_status):
             self.__publication_matched_count = status.current_count
