@@ -1,6 +1,7 @@
 import time
 from typing import Any, Callable
 import threading
+import weakref
 from threading import Thread, Event
 
 from cyclonedds.domain import Domain, DomainParticipant
@@ -19,6 +20,23 @@ from .channel_config import ChannelConfigAutoDetermine, ChannelConfigHasInterfac
 # for singleton
 from ..utils.singleton import Singleton
 from ..utils.bqueue import BQueue
+
+
+def _WeakCallback(method):
+    """
+    Wrap a bound method so the listener that holds it does not keep its owner alive.
+    Otherwise owner -> DataWriter/DataReader -> Listener -> method -> owner is a reference
+    cycle, which is only freed by the cycle collector after the weak references that
+    cyclonedds uses to delete entities have been cleared, so the entity is never deleted.
+    """
+    ref = weakref.WeakMethod(method)
+
+    def callback(*args):
+        target = ref()
+        if target is not None:
+            return target(*args)
+
+    return callback
 
 
 """
@@ -53,7 +71,7 @@ class Channel:
                     self.__threadEvent = Event()
                     self.__threadReader = Thread(target=self.__ChannelReaderThreadFunc, name="ch_reader", daemon=True)
                     self.__threadReader.start()
-                self.__reader = DataReader(participant, topic, qos, Listener(on_data_available=self.__OnDataAvailable))
+                self.__reader = DataReader(participant, topic, qos, Listener(on_data_available=_WeakCallback(self.__OnDataAvailable)))
 
         def Read(self, timeout: float = None):
             sample = None
@@ -124,7 +142,7 @@ class Channel:
             self.__publication_matched_count = 0
         
         def Init(self, participant: DomainParticipant, topic: Topic, qos: Qos = None):
-            self.__writer = DataWriter(participant, topic, qos, Listener(on_publication_matched=self.__OnPublicationMatched))
+            self.__writer = DataWriter(participant, topic, qos, Listener(on_publication_matched=_WeakCallback(self.__OnPublicationMatched)))
             time.sleep(0.2)
 
         def Write(self, sample: Any, timeout: float = None):
