@@ -67,8 +67,8 @@ class Joystick:
     # Buttons
     self.back = Button()
     self.start = Button()
-    # self.LS = Button()
-    # self.RS = Button()
+    self.LS = Button()
+    self.RS = Button()
     self.LB = Button()
     self.RB = Button()
     self.LT = Button()
@@ -151,6 +151,7 @@ class Joystick:
         """重置所有按键的连续点击计数器"""
         for button in [
             self.LT, self.RT, self.back, self.start, self.LB, self.RB,
+            self.LS, self.RS,
             self.left, self.down, self.right, self.up, self.Y, self.X, self.B, self.A
         ]:
             button.reset_click_count()
