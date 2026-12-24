@@ -44,13 +44,13 @@ class Future:
     def Ready(self, value):
         with self.__condition:
             ready = self.__Ready(value)
-            self.__condition.notify()
+            self.__condition.notify_all()
             return ready
 
     def Fail(self, reason: str):
         with self.__condition:
             fail = self.__Fail(reason)
-            self.__condition.notify()
+            self.__condition.notify_all()
             return fail
 
     def __Wait(self, timeout: float = None):
