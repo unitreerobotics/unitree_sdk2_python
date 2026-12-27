@@ -54,24 +54,25 @@ class RecurrentThread(Thread):
     def __LoopFunc(self):
         # clock type CLOCK_MONOTONIC = 1
         tfd = timerfd_create(1, 0)
-        spec = itimerspec.from_seconds(self.__inter, self.__inter)
-        timerfd_settime(tfd, 0, ctypes.byref(spec), None)
+        try:
+            spec = itimerspec.from_seconds(self.__inter, self.__inter)
+            timerfd_settime(tfd, 0, ctypes.byref(spec), None)
 
-        while not self.__quit:
-            try:
-                self.__loopTarget(*self.__loopArgs, **self.__loopKwargs)
-            except:
-                info = sys.exc_info()
-                print(f"[RecurrentThread] target func raise exception: name={info[0].__name__}, args={str(info[1].args)}")
+            while not self.__quit:
+                try:
+                    self.__loopTarget(*self.__loopArgs, **self.__loopKwargs)
+                except:
+                    info = sys.exc_info()
+                    print(f"[RecurrentThread] target func raise exception: name={info[0].__name__}, args={str(info[1].args)}")
 
-            try:
-                buf = os.read(tfd, 8)
-                # print(struct.unpack("Q", buf)[0])
-            except OSError as e:
-                if e.errno != errno.EAGAIN:
-                    raise e
-
-        os.close(tfd)
+                try:
+                    buf = os.read(tfd, 8)
+                    # print(struct.unpack("Q", buf)[0])
+                except OSError as e:
+                    if e.errno != errno.EAGAIN:
+                        raise e
+        finally:
+            os.close(tfd)
     
     def __LoopFunc_0(self):
         while not self.__quit:
