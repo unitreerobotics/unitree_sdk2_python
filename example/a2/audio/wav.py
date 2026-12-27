@@ -20,17 +20,15 @@ def read_wav(filename):
                 return [], -1, -1, False
 
             # === Subchunk1: fmt ===
-            subchunk1_id, = read('<I')
-            subchunk1_size, = read('<I')
-
-            if subchunk1_id == 0x4B4E554A:  # JUNK
-                f.seek(subchunk1_size, 1)
-                subchunk1_id, = read('<I')
-                subchunk1_size, = read('<I')
-
-            if subchunk1_id != 0x20746D66:  # "fmt "
-                print(f"[ERROR] subchunk1_id != 'fmt ': {hex(subchunk1_id)}")
-                return [], -1, -1, False
+            while True:
+                chunk_tag, subchunk1_size = read('<4sI')
+                if chunk_tag == b'fmt ':
+                    break
+                if chunk_tag == b'data':
+                    print("[ERROR] Missing fmt chunk before data")
+                    return [], -1, -1, False
+                # RIFF pads odd-sized chunks to a word boundary.
+                f.seek(subchunk1_size + subchunk1_size % 2, 1)
 
             if subchunk1_size not in [16, 18]:
                 print(f"[ERROR] subchunk1_size != 16 or 18: {subchunk1_size}")
@@ -72,7 +70,7 @@ def read_wav(filename):
                 subchunk2_id, subchunk2_size = read('<II')
                 if subchunk2_id == 0x61746164:  # "data"
                     break
-                f.seek(subchunk2_size, 1)
+                f.seek(subchunk2_size + subchunk2_size % 2, 1)
 
             raw_pcm = f.read(subchunk2_size)
             if len(raw_pcm) != subchunk2_size:
