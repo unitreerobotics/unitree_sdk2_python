@@ -56,9 +56,10 @@ class Axis:
   def __call__(self, data) -> None:
     data_deadzone = 0.0 if math.fabs(data) < self.deadzone else data
     new_data = self.data * (1 - self.smooth) + data_deadzone * self.smooth
+    was_pressed = self.pressed
     self.pressed = math.fabs(new_data) > self.threshold
-    self.on_pressed = self.pressed and math.fabs(self.data) < self.threshold
-    self.on_released = not self.pressed and math.fabs(self.data) > self.threshold
+    self.on_pressed = self.pressed and not was_pressed
+    self.on_released = not self.pressed and was_pressed
     self.data = new_data
 
 
